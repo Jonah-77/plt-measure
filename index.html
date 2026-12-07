@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>PLT 纸样测距</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#eef0f3;
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;-webkit-user-select:none;user-select:none}
+  #top{height:46px;display:flex;align-items:center;gap:6px;padding:0 12px;background:#222b3a;color:#fff}
+  #top .title{font-size:13px;font-weight:600;margin-right:8px;white-space:nowrap;color:#8fa3bd}
+  button{font:inherit;font-size:12px;height:27px;padding:0 10px;border-radius:6px;border:1px solid #3d4757;
+    background:#2c3546;color:#dbe2ec;cursor:pointer;white-space:nowrap}
+  button:hover{background:#3a4559}
+  button.on{background:#2563eb;border-color:#3b82f6;color:#fff}
+  select{font:inherit;font-size:12px;height:27px;border-radius:6px;border:1px solid #3d4757;background:#2c3546;color:#dbe2ec;max-width:330px}
+  #top .sep{width:1px;height:20px;background:#3d4757;margin:0 4px}
+  #meta{margin-left:auto;font-size:12px;color:#93a1b5;white-space:nowrap}
+  #main{position:absolute;top:46px;left:0;right:0;bottom:0;display:flex}
+  #stage{flex:1;position:relative;overflow:hidden;background:#fff}
+  #cv{display:block;width:100%;height:100%;cursor:crosshair}
+  #stage.pan #cv{cursor:grab}
+  #stage.pan.dragging #cv{cursor:grabbing}
+  #status{position:absolute;left:10px;bottom:10px;font-size:12px;color:#334;background:rgba(255,255,255,.92);
+    padding:5px 9px;border-radius:6px;border:1px solid #e2e6ec;pointer-events:none;font-variant-numeric:tabular-nums}
+  #panel{width:300px;background:#fff;border-left:1px solid #e2e6ec;display:flex;flex-direction:column}
+  .tabs{display:flex;border-bottom:1px solid #e2e6ec}
+  .tabs button{flex:1;border:none;border-radius:0;height:38px;background:#fff;color:#5b6b80;font-size:13px;font-weight:600}
+  .tabs button.on{background:#fff;color:#2563eb;box-shadow:inset 0 -2px 0 #2563eb}
+  #list,#plist{flex:1;overflow-y:auto}
+  .row{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid #f2f4f7;font-size:13px;color:#2b3a4f}
+  .row .n{width:20px;color:#93a1b5;font-size:12px;text-align:right}
+  .row .v{flex:1;font-variant-numeric:tabular-nums}
+  .row .v b{font-weight:600;color:#c0392b}
+  .row .x{border:none;background:none;color:#b9c3d0;font-size:15px;cursor:pointer;padding:0 2px;height:auto}
+  .row .x:hover{color:#e74c3c}
+  .empty{padding:18px 14px;font-size:12px;color:#9aa6b8;line-height:1.7}
+  .prow{padding:8px 12px;border-bottom:1px solid #f2f4f7;font-size:12px;color:#2b3a4f;cursor:pointer;line-height:1.55}
+  .prow:hover{background:#f6f9ff}
+  .prow.sel{background:#eaf1ff;box-shadow:inset 3px 0 0 #2563eb}
+  .prow .h{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px}
+  .prow .h .i{color:#93a1b5;font-weight:400}
+  .prow .h b{color:#c0392b}
+  .prow .s{color:#7d8ea6;font-variant-numeric:tabular-nums;margin-top:2px}
+  #foot{padding:8px 12px;border-top:1px solid #eef1f5;font-size:12px;color:#8b97a8;line-height:1.6}
+  #drop{position:absolute;inset:0;background:#f7f9fc;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:14px;color:#7d8ea6;z-index:9}
+  #drop .big{font-size:17px;color:#41546e;font-weight:600}
+  #drop .sm{font-size:13px;line-height:1.9;text-align:center;color:#8797ab}
+  #drop .box{border:2px dashed #c3d0e0;border-radius:14px;padding:38px 60px;background:#fff;text-align:center}
+  #drop .btns{margin:18px 0 12px;display:flex;gap:10px;justify-content:center}
+  #drop .btns button{height:38px;font-size:14px;padding:0 20px;background:#2563eb;border-color:#2563eb;color:#fff;border-radius:8px}
+  #drop .btns button.gray{background:#fff;color:#2c3546;border:1px solid #c3d0e0}
+  #mask{position:fixed;inset:0;background:rgba(37,99,235,.10);border:3px dashed #2563eb;z-index:99;display:none;
+    align-items:center;justify-content:center;font-size:20px;color:#1d4ed8;font-weight:600;pointer-events:none}
+  #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#243044;color:#fff;padding:10px 16px;
+    border-radius:8px;font-size:13px;z-index:200;display:none;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<div id="top">
+  <span class="title">PLT 纸样测距</span>
+  <select id="sel" title="已载入的文件"><option>（先导入 .plt 文件）</option></select>
+  <button id="bAdd">＋ 添加</button>
+  <span class="sep"></span>
+  <button id="mLine" class="on">量一段 (F2)</button>
+  <button id="mPoly">量曲线 (F3)</button>
+  <button id="mPan">拖动 (F4)</button>
+  <button id="bRot" class="on">转正</button>
+  <button id="bFit">满屏</button>
+  <button id="bGrid" class="on">10cm网格</button>
+  <button id="bSnap" class="on">吸附端点</button>
+  <span class="sep"></span>
+  <select id="unit" title="坐标单位">
+    <option value="0.025">1单位=0.025mm（标准1:1）</option>
+    <option value="0.01">1单位=0.01mm</option>
+    <option value="0.1">1单位=0.1mm</option>
+    <option value="1">1单位=1mm</option>
+    <option value="0.5">1单位=0.5mm（1:2缩图）</option>
+  </select>
+  <span class="sep"></span>
+  <button id="bStat">统计裁片</button>
+  <button id="bPng">存图</button>
+  <button id="bAll">全部转DXF</button>
+  <span id="meta"></span>
+</div>
+<div id="main">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="status">—</div>
+    <div id="drop">
+      <div class="box">
+        <div class="big">把 .plt 文件拖进来</div>
+        <div class="btns">
+          <button id="pickFile">选择文件</button>
+          <button id="pickDir" class="gray">选择整个文件夹</button>
+        </div>
+        <div class="sm">可以一次选几十个；拖文件夹也行<br>拖不动就点上面的按钮，别在聊天窗口里预览，要下载到本地用浏览器打开</div>
+      </div>
+    </div>
+  </div>
+  <div id="panel">
+    <div class="tabs">
+      <button id="tabM" class="on">测量结果</button>
+      <button id="tabP">裁片尺寸</button>
+    </div>
+    <div id="list"></div>
+    <div id="plist" style="display:none"></div>
+    <div id="foot">滚轮缩放 · 右键拖动 · 双击结束曲线 · 双击结果改名</div>
+  </div>
+</div>
+<div id="mask">松开鼠标，全部导入</div>
+<div id="toast"></div>
+<input type="file" id="fileIn" multiple accept=".plt,.PLT,.hpgl,.hp,.prn" style="display:none">
+<input type="file" id="dirIn" webkitdirectory multiple style="display:none">
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const stage = document.getElementById('stage');
+const statusEl = document.getElementById('status');
+const listEl = document.getElementById('list');
+const plistEl = document.getElementById('plist');
+const selEl = document.getElementById('sel');
+const dropEl = document.getElementById('drop');
+const maskEl = document.getElementById('mask');
+const toastEl = document.getElementById('toast');
+
+let mmPerUnit = 0.025;
+let files = [];
+let curFile = -1;
+
+let W = 0, H = 0, dpr = 1;
+let s = 1, tx = 0, ty = 0, rot = true;
+let showGrid = true, snapOn = true, mode = 'line';
+let measures = [];
+let cur = null, hover = null, mouse = {x:0,y:0};
+let vgrid = new Map();
+
+let pieces = [], selPiece = -1, pieceDone = false;
+
+const CMU = () => mmPerUnit / 10;
+let toastTimer = 0;
+function toast(msg, ms) {
+  toastEl.textContent = msg;
+  toastEl.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toastEl.style.display = 'none'; }, ms || 3200);
+}
+
+// ---------------- 解析 PLT ----------------
+function parsePLT(text) {
+  const polys = [];
+  let cur = [0, 0], rel = false;
+  const toks = text.split(';');
+  for (let raw of toks) {
+    raw = raw.replace(/[\r\n\t]/g, ' ').trim();
+    if (!raw) continue;
+    const m = /^([A-Za-z]{2})([\s\S]*)$/.exec(raw);
+    if (!m) continue;
+    const cmd = m[1].toUpperCase(), rest = m[2];
+    if (cmd === 'PA') { rel = false; continue; }
+    if (cmd === 'PR') { rel = true; continue; }
+    if (cmd === 'PU' || cmd === 'PD') {
+      const nums = rest.match(/-?\d*\.?\d+/g);
+      if (!nums || nums.length < 2) continue;
+      const pts = [];
+      let px = cur[0], py = cur[1];
+      for (let i = 0; i + 1 < nums.length; i += 2) {
+        let x = parseFloat(nums[i]), y = parseFloat(nums[i + 1]);
+        if (rel) { px += x; py += y; } else { px = x; py = y; }
+        pts.push(px, py);
+      }
+      if (cmd === 'PD' && pts.length) polys.push([cur[0], cur[1]].concat(pts));
+      cur = [px, py];
+      continue;
+    }
+  }
+  return polys;
+}
+
+function bboxOf(polys) {
+  let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+  for (const p of polys) for (let i = 0; i < p.length; i += 2) {
+    const x = p[i], y = p[i + 1];
+    if (x < bx0) bx0 = x; if (x > bx1) bx1 = x;
+    if (y < by0) by0 = y; if (y > by1) by1 = y;
+  }
+  if (!isFinite(bx0)) { bx0 = by0 = 0; bx1 = by1 = 1; }
+  return [bx0, by0, bx1, by1];
+}
+
+function addFile(name, text) {
+  const polys = parsePLT(text);
+  if (!polys.length) { toast('「' + name + '」里没解析出线条，可能不是 HPGL 文本格式'); return; }
+  const bb = bboxOf(polys);
+  files.push({ name: name, polys: polys, bb: bb, measures: [], pieces: null });
+  refreshSelect();
+  dropEl.style.display = 'none';
+  if (curFile < 0) switchTo(files.length - 1);
+}
+
+function refreshSelect() {
+  selEl.innerHTML = '';
+  if (!files.length) { selEl.innerHTML = '<option>（先导入 .plt 文件）</option>'; return; }
+  files.forEach(function (f, i) {
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = f.name + '  ' + ((f.bb[2]-f.bb[0])*CMU()).toFixed(1) + '×' + ((f.bb[3]-f.bb[1])*CMU()).toFixed(1) + 'cm';
+    selEl.appendChild(o);
+  });
+  selEl.value = curFile >= 0 ? curFile : 0;
+}
+
+function switchTo(i) {
+  if (i < 0 || i >= files.length) return;
+  if (curFile >= 0) files[curFile].measures = measures;
+  curFile = i;
+  measures = files[i].measures || [];
+  pieces = files[i].pieces || [];
+  pieceDone = !!(files[i].pieces && files[i].pieces.length);
+  selPiece = -1;
+  selEl.value = i;
+  cur = null; hover = null;
+  buildIndex();
+  renderList(); renderPieces();
+  fit();
+}
+
+// ---------------- 顶点吸附索引 ----------------
+const CELL = 400;
+function buildIndex() {
+  vgrid = new Map();
+  const polys = files[curFile].polys;
+  for (let pi = 0; pi < polys.length; pi++) {
+    const p = polys[pi];
+    for (let i = 0; i < p.length; i += 2) {
+      const k = Math.floor(p[i]/CELL) + ',' + Math.floor(p[i+1]/CELL);
+      let a = vgrid.get(k);
+      if (!a) { a = []; vgrid.set(k, a); }
+      a.push(pi, i);
+    }
+  }
+}
+
+// ---------------- 视图 ----------------
+function toS(x, y) {
+  let sx = x*s + tx, sy = -y*s + ty;
+  if (rot) { sx = W - sx; sy = H - sy; }
+  return [sx, sy];
+}
+function toW(px, py) {
+  const sx = rot ? W - px : px, sy = rot ? H - py : py;
+  return [(sx - tx)/s, (ty - sy)/s];
+}
+function fitBox(bx0, by0, bx1, by1) {
+  const bw = (bx1-bx0) || 1, bh = (by1-by0) || 1;
+  s = Math.min(W/bw, H/bh) * 0.9;
+  tx = W/2 - ((bx0+bx1)/2)*s;
+  ty = H/2 + ((by0+by1)/2)*s;
+  draw();
+}
+function fit() {
+  if (curFile < 0) { draw(); return; }
+  const bb = files[curFile].bb;
+  fitBox(bb[0], bb[1], bb[2], bb[3]);
+}
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const r = stage.getBoundingClientRect();
+  W = r.width; H = r.height;
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+// ---------------- 绘制 ----------------
+function fmt(v){ return v.toFixed(2); }
+function segLen(p,q){ return Math.hypot((q[0]-p[0])*CMU(), (q[1]-p[1])*CMU()); }
+function totalLen(pts){ let t=0; for(let i=1;i<pts.length;i++) t+=segLen(pts[i-1],pts[i]); return t; }
+
+function draw() {
+  ctx.save();
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
+  if (curFile < 0) { ctx.restore(); return; }
+  if (showGrid) drawGrid();
+
+  const polys = files[curFile].polys;
+  ctx.beginPath();
+  for (const p of polys) {
+    let a = toS(p[0], p[1]);
+    ctx.moveTo(a[0], a[1]);
+    for (let i = 2; i < p.length; i += 2) { a = toS(p[i], p[i+1]); ctx.lineTo(a[0], a[1]); }
+  }
+  ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = 1; ctx.lineJoin = 'round'; ctx.stroke();
+
+  // 选中裁片高亮
+  if (selPiece >= 0 && pieces[selPiece]) {
+    const pts = pieces[selPiece].pts;
+    ctx.beginPath();
+    let a = toS(pts[0][0], pts[0][1]);
+    ctx.moveTo(a[0], a[1]);
+    for (let i = 1; i < pts.length; i++) { a = toS(pts[i][0], pts[i][1]); ctx.lineTo(a[0], a[1]); }
+    ctx.closePath();
+    ctx.strokeStyle = '#f39c12'; ctx.lineWidth = 2.4; ctx.stroke();
+    const bb = pieces[selPiece].bb;
+    const p1 = toS(bb[0], bb[1]), p2 = toS(bb[2], bb[3]);
+    ctx.setLineDash([4,4]); ctx.strokeStyle = 'rgba(243,156,18,.7)'; ctx.lineWidth = 1;
+    ctx.strokeRect(Math.min(p1[0],p2[0]), Math.min(p1[1],p2[1]), Math.abs(p2[0]-p1[0]), Math.abs(p2[1]-p1[1]));
+    ctx.setLineDash([]);
+  }
+
+  for (let i = 0; i < measures.length; i++) drawMeasure(measures[i], i+1, false);
+  if (cur && cur.pts.length) drawMeasure(cur, measures.length+1, true);
+
+  if (hover) {
+    const a = toS(hover[0], hover[1]);
+    ctx.beginPath(); ctx.arc(a[0], a[1], 4.5, 0, Math.PI*2);
+    ctx.strokeStyle = '#e67e22'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawGrid() {
+  const step = Math.round(10 / CMU());
+  const p1 = toW(0,0), p2 = toW(W,H);
+  const x0 = Math.floor(Math.min(p1[0],p2[0])/step)*step, x1 = Math.max(p1[0],p2[0]);
+  const y0 = Math.floor(Math.min(p1[1],p2[1])/step)*step, y1 = Math.max(p1[1],p2[1]);
+  if ((x1-x0)/step > 4000) return;
+  ctx.save();
+  ctx.strokeStyle = '#e6ebf2'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = x0; x <= x1; x += step) { const a = toS(x,0); ctx.moveTo(a[0],0); ctx.lineTo(a[0],H); }
+  for (let y = y0; y <= y1; y += step) { const a = toS(0,y); ctx.moveTo(0,a[1]); ctx.lineTo(W,a[1]); }
+  ctx.stroke();
+  ctx.fillStyle = '#a8b4c4'; ctx.font = '11px "Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  for (let x = x0; x <= x1; x += step) {
+    const px = toS(x,0)[0];
+    if (px < -40 || px > W+40) continue;
+    ctx.fillText((x*CMU()).toFixed(0), px+2, 2);
+  }
+  ctx.restore();
+}
+
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+function drawMeasure(m, idx, live) {
+  const pts = m.pts.slice();
+  if (live && mode === 'line' && pts.length === 1) pts.push([mouse.x, mouse.y]);
+  if (pts.length < 2) {
+    const a = toS(pts[0][0], pts[0][1]);
+    ctx.beginPath(); ctx.arc(a[0],a[1],3.5,0,Math.PI*2); ctx.fillStyle='#e74c3c'; ctx.fill();
+    return;
+  }
+  ctx.save();
+  ctx.strokeStyle = live ? 'rgba(231,76,60,.65)' : '#e74c3c';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash(live ? [5,4] : []);
+  ctx.beginPath();
+  let a = toS(pts[0][0], pts[0][1]);
+  ctx.moveTo(a[0], a[1]);
+  for (let i = 1; i < pts.length; i++) { a = toS(pts[i][0], pts[i][1]); ctx.lineTo(a[0], a[1]); }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  for (let i = 0; i < pts.length; i++) {
+    const b = toS(pts[i][0], pts[i][1]);
+    const r = (i === 0 || i === pts.length-1) ? 3.2 : 2.2;
+    ctx.beginPath(); ctx.arc(b[0], b[1], r, 0, Math.PI*2); ctx.fillStyle='#e74c3c'; ctx.fill();
+  }
+  const val = totalLen(pts);
+  const mid = pts[Math.floor(pts.length/2)];
+  const b = toS(mid[0], mid[1]);
+  const txt = (m.name ? m.name + ' ' : '') + fmt(val);
+  ctx.font = '600 12px "Microsoft YaHei",sans-serif';
+  const w = ctx.measureText(txt).width + 10;
+  let lx = b[0]+8, ly = b[1]-22;
+  if (lx + w > W-4) lx = b[0]-w-8;
+  if (ly < 4) ly = b[1]+8;
+  ctx.fillStyle = 'rgba(255,255,255,.94)';
+  ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 1;
+  roundRect(lx,ly,w,18,4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#c0392b';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, lx+5, ly+9.5);
+  ctx.restore();
+}
+
+// ---------------- 吸附 ----------------
+function snap(p) {
+  if (!snapOn || curFile < 0) return p;
+  const rad = 12/s;
+  const cx = Math.floor(p[0]/CELL), cy = Math.floor(p[1]/CELL);
+  const polys = files[curFile].polys;
+  let best = null, bd = rad;
+  for (let gx = cx-1; gx <= cx+1; gx++)
+    for (let gy = cy-1; gy <= cy+1; gy++) {
+      const arr = vgrid.get(gx + ',' + gy);
+      if (!arr) continue;
+      for (let k = 0; k < arr.length; k += 2) {
+        const pp = polys[arr[k]];
+        const px = pp[arr[k+1]], py = pp[arr[k+1]+1];
+        const d = Math.hypot(px-p[0], py-p[1]);
+        if (d < bd) { bd = d; best = [px, py]; }
+      }
+    }
+  return best || p;
+}
+
+// ---------------- 裁片统计（矢量链闭合，非像素估算）----------------
+function buildPieces() {
+  const polys = files[curFile].polys;
+  const segs = [];
+  for (const p of polys)
+    for (let i = 0; i + 3 < p.length; i += 2) {
+      const ax = p[i], ay = p[i+1], bx = p[i+2], by = p[i+3];
+      if (ax !== bx || ay !== by) segs.push(ax, ay, bx, by);
+    }
+  const nseg = segs.length / 4;
+  const kOf = (x, y) => Math.round(x) + ',' + Math.round(y);
+  const adj = new Map();
+  function link(k, i) {
+    let a = adj.get(k);
+    if (!a) { a = []; adj.set(k, a); }
+    a.push(i);
+  }
+  for (let i = 0; i < nseg; i++) {
+    link(kOf(segs[i*4], segs[i*4+1]), i);
+    link(kOf(segs[i*4+2], segs[i*4+3]), i);
+  }
+  const used = new Uint8Array(nseg);
+  const loops = [];
+  for (let st = 0; st < nseg; st++) {
+    if (used[st]) continue;
+    used[st] = 1;
+    let cx = segs[st*4+2], cy = segs[st*4+3];
+    const sx = segs[st*4], sy = segs[st*4+1];
+    const startK = kOf(sx, sy);
+    const pts = [[sx, sy], [cx, cy]];
+    let pdx = cx - sx, pdy = cy - sy;
+    let closed = false;
+    for (let guard = 0; guard < 20000; guard++) {
+      const k = kOf(cx, cy);
+      if (k === startK) { closed = true; break; }
+      const cands = adj.get(k);
+      if (!cands) break;
+      let pick = -1;
+      let bestCos = -2;
+      for (let ci = 0; ci < cands.length; ci++) {
+        const j = cands[ci];
+        if (used[j]) continue;
+        const ox = (kOf(segs[j*4], segs[j*4+1]) === k) ? segs[j*4+2] : segs[j*4];
+        const oy = (kOf(segs[j*4], segs[j*4+1]) === k) ? segs[j*4+3] : segs[j*4+1];
+        const dx = ox - cx, dy = oy - cy;
+        const L = Math.hypot(dx, dy) || 1;
+        const cosv = (pdx*dx + pdy*dy) / ((Math.hypot(pdx,pdy) || 1) * L);
+        if (cosv > bestCos) { bestCos = cosv; pick = j; }
+      }
+      if (pick < 0) break;
+      used[pick] = 1;
+      const nx = (kOf(segs[pick*4], segs[pick*4+1]) === k) ? segs[pick*4+2] : segs[pick*4];
+      const ny = (kOf(segs[pick*4], segs[pick*4+1]) === k) ? segs[pick*4+3] : segs[pick*4+1];
+      pts.push([nx, ny]);
+      pdx = nx - cx; pdy = ny - cy;
+      cx = nx; cy = ny;
+    }
+    if (closed && pts.length >= 4) loops.push(pts);
+  }
+
+  const out = [];
+  for (const pts of loops) {
+    let A = 0, P = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i+1) % pts.length];
+      A += a[0]*b[1] - b[0]*a[1];
+      P += Math.hypot(b[0]-a[0], b[1]-a[1]);
+      if (a[0] < x0) x0 = a[0]; if (a[0] > x1) x1 = a[0];
+      if (a[1] < y0) y0 = a[1]; if (a[1] > y1) y1 = a[1];
+    }
+    const area = Math.abs(A)/2 * CMU()*CMU();
+    const perim = P * CMU();
+    const w = (x1-x0)*CMU(), h = (y1-y0)*CMU();
+    if (area < 10) continue;                // 丢掉文字笔画等小闭合
+    out.push({ pts: pts, bb: [x0,y0,x1,y1], w: w, h: h, area: area, perim: perim, name: '' });
+  }
+  // 排除整张外框；其余一律保留，只给"像说明条的长条"打个标记，绝不删除
+  const bb = files[curFile].bb;
+  const sw = (bb[2]-bb[0])*CMU(), sh = (bb[3]-bb[1])*CMU();
+  const res = out.filter(function (p) {
+    return !(p.w > sw*0.85 && p.h > sh*0.85);
+  });
+  res.forEach(function (p) {
+    const fill = p.area / Math.max(p.w*p.h, 1e-6);
+    const ratio = Math.max(p.w, p.h) / Math.max(Math.min(p.w, p.h), 1e-6);
+    if (fill > 0.99 && ratio > 6 && Math.min(p.w, p.h) > 8 && p.area > 500) p.name = '（说明条？）';
+  });
+  res.sort(function (a, b) {
+    const fa = a.name ? 1 : 0, fb = b.name ? 1 : 0;
+    if (fa !== fb) return fa - fb;
+    return b.area - a.area;
+  });
+  return res;
+}
+
+function runStat() {
+  if (curFile < 0) { toast('先导入一个 .plt 文件'); return; }
+  toast('正在统计裁片…', 8000);
+  setTimeout(function () {
+    const t0 = performance.now();
+    pieces = buildPieces();
+    pieceDone = true;
+    files[curFile].pieces = pieces;
+    selPiece = -1;
+    setTab('p');
+    renderPieces();
+    const dt = Math.round(performance.now() - t0);
+    toast('统计完成：' + pieces.length + ' 块裁片（用时 ' + dt + ' ms）');
+  }, 60);
+}
+
+function renderPieces() {
+  plistEl.innerHTML = '';
+  if (!pieceDone) {
+    plistEl.innerHTML = '<div class="empty">点右上角「统计裁片」，<br>自动把每块裁片的轮廓接起来，算出<br>宽 × 高、面积、周长。</div>';
+    return;
+  }
+  if (!pieces.length) {
+    plistEl.innerHTML = '<div class="empty">没找到闭合的裁片轮廓。</div>';
+    return;
+  }
+  pieces.forEach(function (p, i) {
+    const d = document.createElement('div');
+    d.className = 'prow' + (i === selPiece ? ' sel' : '');
+    d.innerHTML = '<div class="h"><span class="i">#' + (i+1) + '</span>' +
+      (p.name ? p.name + ' ' : '') + '<b>' + fmt(p.w) + ' × ' + fmt(p.h) + '</b> cm</div>' +
+      '<div class="s">面积 ' + p.area.toFixed(1) + ' cm²　周长 ' + p.perim.toFixed(1) + ' cm</div>';
+    d.onclick = function () {
+      selPiece = (selPiece === i) ? -1 : i;
+      renderPieces();
+      if (selPiece >= 0) {
+        const b = p.bb;
+        const pad = 0.06 * Math.max(b[2]-b[0], b[3]-b[1]);
+        fitBox(b[0]-pad, b[1]-pad, b[2]+pad, b[3]+pad);
+      } else draw();
+    };
+    d.ondblclick = function (e) {
+      e.stopPropagation();
+      const nm = prompt('给这块裁片起个名（左前片 / 腰头 / 袋布…）', p.name || '');
+      if (nm !== null) { p.name = nm.trim(); renderPieces(); }
+    };
+    plistEl.appendChild(d);
+  });
+}
+
+// ---------------- 交互 ----------------
+let dragging = false, moved = false, lastX = 0, lastY = 0, spaceDown = false;
+
+cv.addEventListener('wheel', function (e) {
+  if (curFile < 0) return;
+  e.preventDefault();
+  const r = cv.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  const w = toW(mx, my);
+  s = Math.max(0.0005, Math.min(60, s * Math.exp(-e.deltaY * 0.0016)));
+  tx = (rot ? W - mx : mx) - w[0]*s;
+  ty = (rot ? H - my : my) + w[1]*s;
+  draw(); updateStatus(mx, my);
+}, { passive: false });
+
+cv.addEventListener('mousedown', function (e) {
+  if (curFile < 0) return;
+  const r = cv.getBoundingClientRect();
+  if (e.button === 2 || spaceDown || mode === 'pan' || e.button === 1) {
+    dragging = true; moved = false;
+    lastX = e.clientX - r.left; lastY = e.clientY - r.top;
+    stage.classList.add('dragging'); e.preventDefault();
+  }
+});
+
+window.addEventListener('mousemove', function (e) {
+  if (curFile < 0) return;
+  const r = cv.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  mouse = toW(mx, my);
+  if (dragging) {
+    const dx = mx - lastX, dy = my - lastY;
+    if (Math.abs(dx)+Math.abs(dy) > 2) moved = true;
+    if (rot) { tx -= dx; ty -= dy; } else { tx += dx; ty += dy; }
+    lastX = mx; lastY = my;
+    draw();
+  } else {
+    hover = snap(mouse);
+    draw();
+  }
+  updateStatus(mx, my);
+});
+
+window.addEventListener('mouseup', function () {
+  if (dragging) { dragging = false; stage.classList.remove('dragging'); }
+});
+
+cv.addEventListener('click', function (e) {
+  if (curFile < 0 || mode === 'pan') return;
+  if (moved) { moved = false; return; }
+  const r = cv.getBoundingClientRect();
+  const p = snap(toW(e.clientX - r.left, e.clientY - r.top));
+  if (mode === 'line') {
+    if (!cur) cur = { pts: [p] };
+    else { cur.pts.push(p); commit(cur); cur = null; }
+  } else {
+    if (!cur) cur = { pts: [p] };
+    else cur.pts.push(p);
+  }
+  draw();
+});
+
+cv.addEventListener('dblclick', function (e) {
+  e.preventDefault();
+  if (mode === 'poly' && cur && cur.pts.length >= 2) { commit(cur); cur = null; draw(); }
+});
+
+cv.addEventListener('contextmenu', function (e) {
+  e.preventDefault();
+  if (!cur) return;
+  if (mode === 'poly' && cur.pts.length >= 2) commit(cur);
+  cur = null; draw();
+});
+
+function commit(m) {
+  if (m.pts.length < 2) return;
+  measures.push({ pts: m.pts, name: '' });
+  renderList();
+  statusEl.textContent = '本次：' + fmt(totalLen(m.pts)) + ' cm';
+}
+
+function updateStatus(mx, my) {
+  if (curFile < 0) { statusEl.textContent = '—'; return; }
+  const p = toW(mx, my);
+  let t = 'X ' + fmt(p[0]*CMU()) + '   Y ' + fmt(p[1]*CMU()) + ' cm';
+  if (cur && cur.pts.length) {
+    const last = cur.pts[cur.pts.length-1];
+    t += '   ｜ ' + fmt(segLen(last, p)) + ' cm';
+    if (mode === 'poly' && cur.pts.length > 1) t += '（累计 ' + fmt(totalLen(cur.pts) + segLen(last,p)) + '）';
+  }
+  statusEl.textContent = t;
+}
+
+// ---------------- 列表 ----------------
+function renderList() {
+  listEl.innerHTML = '';
+  if (!measures.length) {
+    const d = document.createElement('div');
+    d.className = 'empty';
+    d.innerHTML = '点两个点出长度；量弧线切到「量曲线」多点几下，双击结束。<br>结果可以改名，换文件不会丢。';
+    listEl.appendChild(d); return;
+  }
+  measures.forEach(function (m, i) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = '<span class="n">' + (i+1) + '</span><span class="v">' +
+      (m.name ? '<b>' + m.name + '</b> ' : '') + '<b>' + fmt(totalLen(m.pts)) + '</b> cm</span>' +
+      '<button class="x" title="删除">×</button>';
+    row.querySelector('.x').onclick = function () { measures.splice(i,1); renderList(); draw(); };
+    row.ondblclick = function () {
+      const n = prompt('给这条测量起个名（裤长 / 腰围 / 脚口…）', m.name || '');
+      if (n !== null) { m.name = n.trim(); renderList(); draw(); }
+    };
+    listEl.appendChild(row);
+  });
+}
+
+function setTab(t) {
+  document.getElementById('tabM').classList.toggle('on', t === 'm');
+  document.getElementById('tabP').classList.toggle('on', t === 'p');
+  listEl.style.display = (t === 'm') ? '' : 'none';
+  plistEl.style.display = (t === 'p') ? '' : 'none';
+  const foot = document.getElementById('foot');
+  if (t === 'p') {
+    foot.innerHTML = '<button id="bCsv" style="width:100%;height:30px;">导出尺寸表（CSV，Excel 可直接打开）</button>';
+    document.getElementById('bCsv').onclick = exportCSV;
+  } else {
+    foot.textContent = '滚轮缩放 · 右键拖动 · 双击结束曲线 · 双击结果改名';
+  }
+}
+
+function exportCSV() {
+  if (!pieces.length) { toast('先点「统计裁片」'); return; }
+  const q = function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const rows = ['编号,名称,宽(cm),高(cm),面积(cm2),周长(cm),左下X,左下Y'];
+  pieces.forEach(function (p, i) {
+    rows.push([i+1, q(p.name || ''), p.w.toFixed(2), p.h.toFixed(2), p.area.toFixed(1),
+               p.perim.toFixed(1), (p.bb[0]*CMU()).toFixed(2), (p.bb[1]*CMU()).toFixed(2)].join(','));
+  });
+  dl(safeName(files[curFile].name) + '_裁片尺寸.csv', '\ufeff' + rows.join('\r\n'), 'text/csv;charset=utf-8');
+}
+
+// ---------------- 导出 ----------------
+function safeName(n){ return n.replace(/\.plt$/i,'').replace(/[\\/:*?"<>|]/g,'_'); }
+
+function toDXF(polys, mmu) {
+  const k = mmu;
+  let L = ['0','SECTION','2','HEADER','0','ENDSEC','0','SECTION','2','TABLES','0','ENDSEC','0','SECTION','2','ENTITIES'];
+  for (const p of polys) {
+    L.push('0','POLYLINE','8','CUT','66','1','70','0','10','0.0','20','0.0','30','0.0');
+    for (let i = 0; i < p.length; i += 2)
+      L.push('0','VERTEX','8','CUT','10',(p[i]*k).toFixed(3),'20',(p[i+1]*k).toFixed(3),'30','0.0');
+    L.push('0','SEQEND','8','CUT');
+  }
+  L.push('0','ENDSEC','0','EOF');
+  return L.join('\n') + '\n';
+}
+
+function dl(name, content, mime) {
+  const blob = content instanceof Blob ? content : new Blob([content], { type: mime || 'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+}
+
+// ---------------- 导入 ----------------
+function isPlt(n){ return /\.(plt|hpgl|hp|prn)$/i.test(n); }
+
+function readFile(file, path) {
+  return new Promise(function (res) {
+    const fr = new FileReader();
+    fr.onload = function () { addFile(path || file.name, fr.result); res(); };
+    fr.onerror = function () { toast('读不了：' + file.name); res(); };
+    fr.readAsText(file, 'utf-8');
+  });
+}
+
+function walkEntry(entry, path) {
+  return new Promise(function (res) {
+    if (entry.isFile) {
+      entry.file(function (f) {
+        if (isPlt(f.name)) readFile(f, path + f.name).then(res); else res();
+      }, function () { res(); });
+    } else if (entry.isDirectory) {
+      const rd = entry.createReader();
+      const all = [];
+      (function next() {
+        rd.readEntries(function (ents) {
+          if (!ents.length) {
+            Promise.all(all.map(function (e) { return walkEntry(e, path + entry.name + '/'); })).then(function(){ res(); });
+            return;
+          }
+          for (let i = 0; i < ents.length; i++) all.push(ents[i]);
+          next();
+        }, function () { res(); });
+      })();
+    } else res();
+  });
+}
+
+async function handleDrop(dt) {
+  if (!dt) { toast('没拿到文件，改用「选择文件」按钮'); return; }
+  const plain = [];
+  if (dt.files && dt.files.length) for (let i = 0; i < dt.files.length; i++) plain.push(dt.files[i]);
+  const entries = [];
+  if (dt.items) {
+    for (let i = 0; i < dt.items.length; i++) {
+      const it = dt.items[i];
+      if (it.kind !== 'file') continue;
+      const en = it.webkitGetAsEntry ? it.webkitGetAsEntry() : null;
+      if (en) entries.push(en);
+    }
+  }
+  const before = files.length;
+  if (entries.length) {
+    for (const en of entries) await walkEntry(en, '');
+  }
+  if (files.length === before && plain.length) {
+    for (const f of plain) if (isPlt(f.name)) await readFile(f, f.name);
+  }
+  if (files.length === before) {
+    toast('没读到文件。点「选择文件」按钮试试，或者别在聊天窗口里预览，用浏览器打开本页面。', 6000);
+    return;
+  }
+  if (curFile < 0) switchTo(0); else refreshSelect();
+  dropEl.style.display = 'none';
+  toast('已导入 ' + (files.length - before) + ' 个文件');
+}
+
+let dragDepth = 0;
+function onDragEnter(e) { e.preventDefault(); dragDepth++; maskEl.style.display = 'flex'; }
+function onDragOver(e) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; }
+function onDragLeave(e) { e.preventDefault(); if (--dragDepth <= 0) { dragDepth = 0; maskEl.style.display = 'none'; } }
+function onDrop(e) {
+  e.preventDefault(); e.stopPropagation();
+  dragDepth = 0; maskEl.style.display = 'none';
+  const dt = e.dataTransfer;
+  handleDrop(dt);
+}
+[document, window].forEach(function (t) {
+  t.addEventListener('dragenter', onDragEnter, true);
+  t.addEventListener('dragover', onDragOver, true);
+  t.addEventListener('dragleave', onDragLeave, true);
+  t.addEventListener('drop', onDrop, true);
+});
+
+// ---------------- 按钮 ----------------
+function setMode(m) {
+  mode = m;
+  document.getElementById('mLine').classList.toggle('on', m === 'line');
+  document.getElementById('mPoly').classList.toggle('on', m === 'poly');
+  document.getElementById('mPan').classList.toggle('on', m === 'pan');
+  stage.classList.toggle('pan', m === 'pan');
+  cur = null; draw();
+}
+document.getElementById('mLine').onclick = function(){ setMode('line'); };
+document.getElementById('mPoly').onclick = function(){ setMode('poly'); };
+document.getElementById('mPan').onclick = function(){ setMode('pan'); };
+document.getElementById('bRot').onclick = function(e){ rot = !rot; e.target.classList.toggle('on', rot); draw(); };
+document.getElementById('bFit').onclick = function(){ fit(); };
+document.getElementById('bGrid').onclick = function(e){ showGrid = !showGrid; e.target.classList.toggle('on', showGrid); draw(); };
+document.getElementById('bSnap').onclick = function(e){ snapOn = !snapOn; e.target.classList.toggle('on', snapOn); };
+document.getElementById('tabM').onclick = function(){ setTab('m'); };
+document.getElementById('tabP').onclick = function(){ setTab('p'); };
+document.getElementById('bStat').onclick = runStat;
+document.getElementById('bAdd').onclick = function(){ document.getElementById('fileIn').click(); };
+document.getElementById('pickFile').onclick = function(){ document.getElementById('fileIn').click(); };
+document.getElementById('pickDir').onclick = function(){ document.getElementById('dirIn').click(); };
+
+async function takeFiles(list) {
+  const arr = Array.prototype.slice.call(list);
+  const before = files.length;
+  for (const f of arr) if (isPlt(f.name) || arr.length === 1) await readFile(f, f.name);
+  if (files.length === before) { toast('这些文件不是 .plt，或者读不出来'); return; }
+  if (curFile < 0) switchTo(0); else refreshSelect();
+  dropEl.style.display = 'none';
+  toast('已导入 ' + (files.length - before) + ' 个文件');
+}
+document.getElementById('fileIn').onchange = function(e){ takeFiles(e.target.files); e.target.value = ''; };
+document.getElementById('dirIn').onchange = function(e){ takeFiles(e.target.files); e.target.value = ''; };
+
+selEl.onchange = function(){ switchTo(parseInt(selEl.value, 10)); };
+document.getElementById('unit').onchange = function(e){
+  mmPerUnit = parseFloat(e.target.value);
+  files[curFile] && (files[curFile].pieces = null);
+  pieces = []; pieceDone = false; selPiece = -1;
+  refreshSelect(); renderList(); renderPieces(); fit();
+};
+document.getElementById('bPng').onclick = function(){
+  if (curFile < 0) return;
+  cv.toBlob(function(b){ dl(safeName(files[curFile].name) + '_测量.png', b); }, 'image/png');
+};
+document.getElementById('bAll').onclick = function(){
+  if (!files.length) { toast('还没有文件'); return; }
+  files.forEach(function(f,i){
+    setTimeout(function(){ dl(safeName(f.name) + '.dxf', toDXF(f.polys, mmPerUnit), 'text/plain'); }, i*320);
+  });
+  toast('开始导出 ' + files.length + ' 个 DXF');
+};
+
+window.addEventListener('keydown', function (e) {
+  if (e.key === 'F2') { setMode('line'); e.preventDefault(); }
+  else if (e.key === 'F3') { setMode('poly'); e.preventDefault(); }
+  else if (e.key === 'F4') { setMode('pan'); e.preventDefault(); }
+  else if (e.key === 'Escape') { cur = null; draw(); }
+  else if (e.key === 'Delete') {
+    if (cur) { cur.pts.pop(); if (!cur.pts.length) cur = null; draw(); }
+    else if (measures.length) { measures.pop(); renderList(); draw(); }
+    e.preventDefault();
+  }
+  else if (e.code === 'Space') { spaceDown = true; e.preventDefault(); }
+});
+window.addEventListener('keyup', function (e){ if (e.code === 'Space') spaceDown = false; });
+
+new ResizeObserver(function(){ resize(); }).observe(stage);
+renderList(); renderPieces();
+resize(); fit();
+
+// 便于测试：?url=文件地址
+if (location.search.indexOf('url=') >= 0) {
+  const u = decodeURIComponent(location.search.split('url=')[1].split('&')[0]);
+  fetch(u).then(function(r){ return r.text(); }).then(function(t){
+    addFile(u.split('/').pop(), t);
+    if (curFile < 0 && files.length) switchTo(0);
+  }).catch(function(){});
+}
+</script>
+</body>
+</html>
