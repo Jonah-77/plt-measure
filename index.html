@@ -51,8 +51,10 @@
   .row .x{border:none;background:none;color:#b9c3d0;font-size:15px;cursor:pointer;padding:0 2px;height:auto;flex:none}
   .row .x:hover{color:#e74c3c;background:none}
   .empty{padding:18px 14px;font-size:12px;color:#9aa6b8;line-height:1.7}
-  .sect{padding:6px 12px;font-size:11.5px;color:#7d8ea6;background:#fafbfd;border-bottom:1px solid #f2f4f7;
-    display:flex;justify-content:space-between}
+  .sect{padding:5px 12px;font-size:11.5px;color:#7d8ea6;background:#fafbfd;border-bottom:1px solid #f2f4f7;
+    display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .mini{border:none;background:none;color:#2563eb;font-size:11.5px;height:auto;padding:0 4px;margin-right:8px}
+  .mini:hover{background:none;text-decoration:underline}
   .prow{padding:8px 12px;border-bottom:1px solid #f2f4f7;font-size:12px;color:#2b3a4f;cursor:pointer;line-height:1.55}
   .prow:hover{background:#f6f9ff}
   .prow.sel{background:#eaf1ff;box-shadow:inset 3px 0 0 #2563eb}
@@ -72,7 +74,7 @@
   #mask{position:fixed;inset:0;background:rgba(37,99,235,.10);border:3px dashed #2563eb;z-index:99;display:none;
     align-items:center;justify-content:center;font-size:20px;color:#1d4ed8;font-weight:600;pointer-events:none}
   #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#243044;color:#fff;padding:10px 16px;
-    border-radius:8px;font-size:13px;z-index:200;display:none;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+    border-radius:8px;font-size:13px;z-index:200;display:none;box-shadow:0 6px 20px rgba(0,0,0,.2);cursor:pointer}
 </style>
 </head>
 <body>
@@ -93,6 +95,7 @@
   <span class="sep"></span>
   <button id="bAuto" class="acc" title="自动识别每块裁片并标注长×宽">一键测全图 F5</button>
   <button id="bDims" class="on" title="显示/隐藏自动尺寸">显示尺寸</button>
+  <button id="bPanel" class="on" title="显示/隐藏右侧结果面板（H）">面板</button>
   <span class="sep"></span>
   <button id="bFit">满屏</button>
   <button id="bGrid" class="on">网格</button>
@@ -246,6 +249,7 @@ function refreshSelect() {
 
 function switchTo(i) {
   if (i < 0 || i >= files.length) return;
+  if (autoJob) autoJob.cancelled = true;      // 换文件时打断正在跑的识别
   if (curFile >= 0) files[curFile].measures = measures;
   curFile = i;
   measures = files[i].measures || [];
@@ -631,7 +635,7 @@ function minRect(h) {
 }
 
 // ---------------- 裁片统计（矢量链闭合，非像素估算）----------------
-function buildPieces() {
+function buildAdjacency() {
   const polys = files[curFile].polys;
   const segs = [];
   for (const p of polys)
@@ -640,56 +644,21 @@ function buildPieces() {
       if (ax !== bx || ay !== by) segs.push(ax, ay, bx, by);
     }
   const nseg = segs.length / 4;
-  const kOf = (x, y) => Math.round(x) + ',' + Math.round(y);
   const adj = new Map();
   function link(k, i) {
     let a = adj.get(k);
     if (!a) { a = []; adj.set(k, a); }
     a.push(i);
   }
+  const keyOf = function (x, y) { return Math.round(x) + ',' + Math.round(y); };
   for (let i = 0; i < nseg; i++) {
-    link(kOf(segs[i*4], segs[i*4+1]), i);
-    link(kOf(segs[i*4+2], segs[i*4+3]), i);
+    link(keyOf(segs[i*4], segs[i*4+1]), i);
+    link(keyOf(segs[i*4+2], segs[i*4+3]), i);
   }
-  const used = new Uint8Array(nseg);
-  const loops = [];
-  for (let st = 0; st < nseg; st++) {
-    if (used[st]) continue;
-    used[st] = 1;
-    let cx = segs[st*4+2], cy = segs[st*4+3];
-    const sx = segs[st*4], sy = segs[st*4+1];
-    const startK = kOf(sx, sy);
-    const pts = [[sx, sy], [cx, cy]];
-    let pdx = cx - sx, pdy = cy - sy;
-    let closed = false;
-    for (let guard = 0; guard < 20000; guard++) {
-      const k = kOf(cx, cy);
-      if (k === startK) { closed = true; break; }
-      const cands = adj.get(k);
-      if (!cands) break;
-      let pick = -1;
-      let bestCos = -2;
-      for (let ci = 0; ci < cands.length; ci++) {
-        const j = cands[ci];
-        if (used[j]) continue;
-        const ox = (kOf(segs[j*4], segs[j*4+1]) === k) ? segs[j*4+2] : segs[j*4];
-        const oy = (kOf(segs[j*4], segs[j*4+1]) === k) ? segs[j*4+3] : segs[j*4+1];
-        const dx = ox - cx, dy = oy - cy;
-        const L = Math.hypot(dx, dy) || 1;
-        const cosv = (pdx*dx + pdy*dy) / ((Math.hypot(pdx,pdy) || 1) * L);
-        if (cosv > bestCos) { bestCos = cosv; pick = j; }
-      }
-      if (pick < 0) break;
-      used[pick] = 1;
-      const nx = (kOf(segs[pick*4], segs[pick*4+1]) === k) ? segs[pick*4+2] : segs[pick*4];
-      const ny = (kOf(segs[pick*4], segs[pick*4+1]) === k) ? segs[pick*4+3] : segs[pick*4+1];
-      pts.push([nx, ny]);
-      pdx = nx - cx; pdy = ny - cy;
-      cx = nx; cy = ny;
-    }
-    if (closed && pts.length >= 4) loops.push(pts);
-  }
+  return { segs: segs, nseg: nseg, adj: adj, keyOf: keyOf };
+}
 
+function finalizePieces(loops) {
   const out = [];
   for (const pts of loops) {
     let A = 0, P = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -729,34 +698,108 @@ function buildPieces() {
   return res;
 }
 
-function runStat() {
-  if (curFile < 0) { toast('先导入一个 .plt 文件'); return; }
-  toast('正在统计裁片…', 8000);
-  setTimeout(function () {
+// 分片计算：每 20ms 让出一次主线程，随时可取消
+function buildPiecesAsync(done, token) {
+  const G = buildAdjacency();
+  const segs = G.segs, nseg = G.nseg, adj = G.adj, kOf = G.keyOf;
+  const used = new Uint8Array(nseg);
+  const loops = [];
+  let st = 0;
+  function step() {
     const t0 = performance.now();
-    pieces = buildPieces();
-    pieceDone = true;
-    files[curFile].pieces = pieces;
-    selPiece = -1;
-    setTab('p');
-    renderPieces();
-    const dt = Math.round(performance.now() - t0);
-    toast('统计完成：' + pieces.length + ' 块裁片（用时 ' + dt + ' ms）');
-  }, 60);
+    while (st < nseg) {
+      const s0 = st++;
+      if (used[s0]) continue;
+      used[s0] = 1;
+      let cx = segs[s0*4+2], cy = segs[s0*4+3];
+      const sx = segs[s0*4], sy = segs[s0*4+1];
+      const startK = kOf(sx, sy);
+      const pts = [[sx, sy], [cx, cy]];
+      let pdx = cx - sx, pdy = cy - sy;
+      let closed = false;
+      for (let guard = 0; guard < 20000; guard++) {
+        const k = kOf(cx, cy);
+        if (k === startK) { closed = true; break; }
+        const cands = adj.get(k);
+        if (!cands) break;
+        let pick = -1;
+        let bestCos = -2;
+        for (let ci = 0; ci < cands.length; ci++) {
+          const j = cands[ci];
+          if (used[j]) continue;
+          const ox = (kOf(segs[j*4], segs[j*4+1]) === k) ? segs[j*4+2] : segs[j*4];
+          const oy = (kOf(segs[j*4], segs[j*4+1]) === k) ? segs[j*4+3] : segs[j*4+1];
+          const dx = ox - cx, dy = oy - cy;
+          const L = Math.hypot(dx, dy) || 1;
+          const cosv = (pdx*dx + pdy*dy) / ((Math.hypot(pdx,pdy) || 1) * L);
+          if (cosv > bestCos) { bestCos = cosv; pick = j; }
+        }
+        if (pick < 0) break;
+        used[pick] = 1;
+        const nx = (kOf(segs[pick*4], segs[pick*4+1]) === k) ? segs[pick*4+2] : segs[pick*4];
+        const ny = (kOf(segs[pick*4], segs[pick*4+1]) === k) ? segs[pick*4+3] : segs[pick*4+1];
+        pts.push([nx, ny]);
+        pdx = nx - cx; pdy = ny - cy;
+        cx = nx; cy = ny;
+      }
+      if (closed && pts.length >= 4) loops.push(pts);
+      if (performance.now() - t0 > 20) break;
+    }
+    if (token && token.cancelled) { done(null); return; }
+    if (st < nseg) {
+      if (token && token.progress) token.progress(st / nseg);
+      setTimeout(step, 0);
+    } else {
+      done(finalizePieces(loops));
+    }
+  }
+  step();
 }
 
-// ---------------- 一键测全图 ----------------
+// ---------------- 一键测全图（再按一次 = 取消） ----------------
+let autoJob = null;
+
 function autoAll() {
   if (curFile < 0) { toast('先导入一个 .plt 文件'); return; }
-  const run = function () {
-    if (!pieces.length) {
-      pieceDone = true;
-      files[curFile].pieces = pieces;
-      setTab('p'); renderPieces();
-      toast('没找到闭合的裁片轮廓，先用「统计裁片」看看');
+  if (autoJob) { autoJob.cancelled = true; return; }
+
+  const token = { cancelled: false, progress: null };
+  autoJob = token;
+  const btn = document.getElementById('bAuto');
+  btn.textContent = '取消识别 F5';
+  btn.classList.remove('acc');
+
+  const cancelHint = function (p) {
+    toastEl.textContent = '正在识别裁片… ' + Math.round(p*100) + '%　点这里或再按 F5 取消';
+    toastEl.style.display = 'block';
+    clearTimeout(toastTimer);
+  };
+  cancelHint(0);
+  token.progress = cancelHint;
+  toastEl.onclick = function () { token.cancelled = true; };
+
+  const finish = function () {
+    autoJob = null;
+    btn.textContent = '一键测全图 F5';
+    btn.classList.add('acc');
+    toastEl.onclick = null;
+  };
+
+  buildPiecesAsync(function (res) {
+    if (token.cancelled || !res) {
+      finish();
+      toast('已取消，尺寸没有改动');
       return;
     }
-    const arr = pieces.map(function (p) {
+    pieces = res;
+    pieceDone = true;
+    files[curFile].pieces = res;
+    if (!res.length) {
+      finish(); setTab('p'); renderPieces();
+      toast('没找到闭合的裁片轮廓');
+      return;
+    }
+    const arr = res.map(function (p) {
       const r = minRect(hull(p.pts));
       return { cx: r.cx, cy: r.cy, ra: r.a,
         L: Math.max(r.w, r.h), W: Math.min(r.w, r.h), name: p.name || '' };
@@ -765,23 +808,12 @@ function autoAll() {
     files[curFile].autos = arr;
     showDims = true;
     document.getElementById('bDims').classList.add('on');
-    document.body.classList.remove('nopanel');
+    setPanel(true);
     setTab('m');
-    renderList();
-    draw();
-    updateMeta();
+    renderList(); draw(); updateMeta();
+    finish();
     toast('已自动标注 ' + arr.length + ' 片：长 × 宽（cm）');
-  };
-  if (!pieceDone) {
-    toast('正在识别裁片并标注…', 6000);
-    setTimeout(function () {
-      pieces = buildPieces();
-      pieceDone = true;
-      files[curFile].pieces = pieces;
-      renderPieces();
-      run();
-    }, 60);
-  } else run();
+  }, token);
 }
 
 function renderPieces() {
@@ -844,8 +876,9 @@ cv.addEventListener('wheel', function (e) {
 cv.addEventListener('mousedown', function (e) {
   if (curFile < 0) return;
   const r = cv.getBoundingClientRect();
+  moved = false;                     // 每次按下都重新计，避免上一次拖动吃掉这一下点击
   if (e.button === 2 || spaceDown || mode === 'pan' || e.button === 1) {
-    dragging = true; moved = false;
+    dragging = true;
     lastX = e.clientX - r.left; lastY = e.clientY - r.top;
     stage.classList.add('dragging'); e.preventDefault();
   }
@@ -907,6 +940,27 @@ function commit(m) {
   statusEl.textContent = '本次：' + fmt(totalLen(m.pts)) + ' cm';
 }
 
+// 撤销：先退掉没画完的点，再退手工测量，最后退自动尺寸
+function undoLast() {
+  if (cur) {
+    cur.pts.pop();
+    if (!cur.pts.length) cur = null;
+    draw();
+    return;
+  }
+  if (measures.length) {
+    measures.pop();
+    renderList(); draw();
+    return;
+  }
+  if (autos.length) {
+    autos.pop();
+    files[curFile].autos = autos;
+    renderList(); draw();
+    toast('已撤销一条自动尺寸（Del 继续退）');
+  }
+}
+
 function updateStatus(mx, my) {
   if (curFile < 0) { statusEl.textContent = '—'; return; }
   const p = toW(mx, my);
@@ -925,8 +979,16 @@ function renderList() {
   if (autos.length) {
     const head = document.createElement('div');
     head.className = 'sect';
-    head.innerHTML = '<span>自动尺寸 · ' + autos.length + ' 片（长 × 宽）</span><span>' + (showDims ? '已显示' : '已隐藏') + '</span>';
+    head.innerHTML = '<span>自动尺寸 · ' + autos.length + ' 片（长 × 宽）</span>' +
+      '<span><button class="mini" id="clrAuto">清除全部</button>' + (showDims ? '已显示' : '已隐藏') + '</span>';
     listEl.appendChild(head);
+    const clr = head.querySelector('#clrAuto');
+    if (clr) clr.onclick = function () {
+      autos = [];
+      files[curFile].autos = autos;
+      renderList(); draw();
+      toast('已清除自动尺寸');
+    };
     autos.forEach(function (m, i) {
       const row = document.createElement('div');
       row.className = 'row';
@@ -1157,8 +1219,17 @@ document.getElementById('bDims').onclick = function(e){
 document.getElementById('tabM').onclick = function(){ setTab('m'); };
 document.getElementById('tabP').onclick = function(){ setTab('p'); };
 document.getElementById('bAuto').onclick = autoAll;
-document.getElementById('bHide').onclick = function(){ document.body.classList.add('nopanel'); };
-document.getElementById('tab').onclick = function(){ document.body.classList.remove('nopanel'); };
+
+function setPanel(show) {
+  document.body.classList.toggle('nopanel', !show);
+  const b = document.getElementById('bPanel');
+  if (b) b.classList.toggle('on', show);
+}
+document.getElementById('bPanel').onclick = function(){
+  setPanel(document.body.classList.contains('nopanel'));
+};
+document.getElementById('bHide').onclick = function(){ setPanel(false); };
+document.getElementById('tab').onclick = function(){ setPanel(true); };
 document.getElementById('bAdd').onclick = function(){ document.getElementById('fileIn').click(); };
 document.getElementById('pickFile').onclick = function(){ document.getElementById('fileIn').click(); };
 document.getElementById('pickDir').onclick = function(){ document.getElementById('dirIn').click(); };
@@ -1202,13 +1273,9 @@ window.addEventListener('keydown', function (e) {
   else if (e.key === 'F4') { setMode('pan'); e.preventDefault(); }
   else if (e.key === 'F5') { autoAll(); e.preventDefault(); }
   else if (e.key === 'Escape') { cur = null; draw(); }
-  else if (e.key === 'Delete') {
-    if (cur) { cur.pts.pop(); if (!cur.pts.length) cur = null; draw(); }
-    else if (measures.length) { measures.pop(); renderList(); draw(); }
-    e.preventDefault();
-  }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { undoLast(); e.preventDefault(); }
   else if (!e.ctrlKey && !e.metaKey && (e.key === 'h' || e.key === 'H')) {
-    document.body.classList.toggle('nopanel');
+    setPanel(document.body.classList.contains('nopanel'));
   }
   else if (!e.ctrlKey && !e.metaKey && (e.key === 'r' || e.key === 'R')) {
     rotateTo(ang + Math.PI/2);
