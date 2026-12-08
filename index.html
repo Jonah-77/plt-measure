@@ -7,34 +7,52 @@
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:#eef0f3;
     font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;-webkit-user-select:none;user-select:none}
-  #top{height:46px;display:flex;align-items:center;gap:6px;padding:0 12px;background:#222b3a;color:#fff}
-  #top .title{font-size:13px;font-weight:600;margin-right:8px;white-space:nowrap;color:#8fa3bd}
-  button{font:inherit;font-size:12px;height:27px;padding:0 10px;border-radius:6px;border:1px solid #3d4757;
-    background:#2c3546;color:#dbe2ec;cursor:pointer;white-space:nowrap}
+  body{display:flex;flex-direction:column}
+  #top{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;
+    padding:5px 10px;background:#222b3a;color:#fff}
+  #top .bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
+  #top .title{font-size:13px;font-weight:600;margin-right:6px;white-space:nowrap;color:#8fa3bd;flex:none}
+  button{font:inherit;font-size:12px;height:27px;padding:0 8px;border-radius:6px;border:1px solid #3d4757;
+    background:#2c3546;color:#dbe2ec;cursor:pointer;white-space:nowrap;flex:none}
   button:hover{background:#3a4559}
   button.on{background:#2563eb;border-color:#3b82f6;color:#fff}
-  select{font:inherit;font-size:12px;height:27px;border-radius:6px;border:1px solid #3d4757;background:#2c3546;color:#dbe2ec;max-width:330px}
-  #top .sep{width:1px;height:20px;background:#3d4757;margin:0 4px}
-  #meta{margin-left:auto;font-size:12px;color:#93a1b5;white-space:nowrap}
-  #main{position:absolute;top:46px;left:0;right:0;bottom:0;display:flex}
-  #stage{flex:1;position:relative;overflow:hidden;background:#fff}
+  button.acc{background:#1d4ed8;border-color:#3b82f6;color:#fff}
+  button.acc:hover{background:#2563eb}
+  select{font:inherit;font-size:12px;height:27px;border-radius:6px;border:1px solid #3d4757;background:#2c3546;
+    color:#dbe2ec;max-width:330px;flex:none}
+  #top .sep{width:1px;height:20px;background:#3d4757;margin:0 3px;flex:none}
+  #meta{font-size:12px;color:#93a1b5;white-space:nowrap;justify-self:end}
+  #main{flex:1;display:flex;min-height:0;position:relative}
+  #stage{flex:1;position:relative;overflow:hidden;background:#fff;min-width:0}
   #cv{display:block;width:100%;height:100%;cursor:crosshair}
   #stage.pan #cv{cursor:grab}
   #stage.pan.dragging #cv{cursor:grabbing}
   #status{position:absolute;left:10px;bottom:10px;font-size:12px;color:#334;background:rgba(255,255,255,.92);
-    padding:5px 9px;border-radius:6px;border:1px solid #e2e6ec;pointer-events:none;font-variant-numeric:tabular-nums}
-  #panel{width:300px;background:#fff;border-left:1px solid #e2e6ec;display:flex;flex-direction:column}
-  .tabs{display:flex;border-bottom:1px solid #e2e6ec}
-  .tabs button{flex:1;border:none;border-radius:0;height:38px;background:#fff;color:#5b6b80;font-size:13px;font-weight:600}
-  .tabs button.on{background:#fff;color:#2563eb;box-shadow:inset 0 -2px 0 #2563eb}
+    padding:5px 9px;border-radius:6px;border:1px solid #e2e6ec;pointer-events:none;font-variant-numeric:tabular-nums;
+    max-width:calc(100% - 24px)}
+  #panel{width:300px;background:#fff;border-left:1px solid #e2e6ec;display:flex;flex-direction:column;min-width:0}
+  body.nopanel #panel{display:none}
+  .tabs{display:flex;border-bottom:1px solid #e2e6ec;align-items:stretch}
+  .tabs button.tb{flex:1;border:none;border-radius:0;height:38px;background:#fff;color:#5b6b80;font-size:13px;font-weight:600}
+  .tabs button.tb.on{background:#fff;color:#2563eb;box-shadow:inset 0 -2px 0 #2563eb}
+  #bHide{border:none;border-radius:0;background:#fff;color:#9aa6b8;width:30px;height:38px;font-size:15px;padding:0}
+  #bHide:hover{background:#f2f5f9;color:#243044}
+  #tab{position:absolute;right:0;top:50%;transform:translateY(-50%);display:none;z-index:6;
+    width:30px;height:74px;padding:0;border-radius:8px 0 0 8px;font-size:14px;line-height:1;
+    background:#222b3a;border-color:#222b3a;color:#dbe2ec;box-shadow:-2px 0 8px rgba(0,0,0,.18)}
+  #tab:hover{background:#2c3546}
+  body.nopanel #tab{display:block}
   #list,#plist{flex:1;overflow-y:auto}
-  .row{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid #f2f4f7;font-size:13px;color:#2b3a4f}
-  .row .n{width:20px;color:#93a1b5;font-size:12px;text-align:right}
-  .row .v{flex:1;font-variant-numeric:tabular-nums}
+  .row{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid #f2f4f7;font-size:12.5px;color:#2b3a4f}
+  .row .n{width:20px;color:#93a1b5;font-size:11.5px;text-align:right;flex:none}
+  .row .v{flex:1;font-variant-numeric:tabular-nums;line-height:1.45}
   .row .v b{font-weight:600;color:#c0392b}
-  .row .x{border:none;background:none;color:#b9c3d0;font-size:15px;cursor:pointer;padding:0 2px;height:auto}
-  .row .x:hover{color:#e74c3c}
+  .row .v b.blue{color:#1d6fb8}
+  .row .x{border:none;background:none;color:#b9c3d0;font-size:15px;cursor:pointer;padding:0 2px;height:auto;flex:none}
+  .row .x:hover{color:#e74c3c;background:none}
   .empty{padding:18px 14px;font-size:12px;color:#9aa6b8;line-height:1.7}
+  .sect{padding:6px 12px;font-size:11.5px;color:#7d8ea6;background:#fafbfd;border-bottom:1px solid #f2f4f7;
+    display:flex;justify-content:space-between}
   .prow{padding:8px 12px;border-bottom:1px solid #f2f4f7;font-size:12px;color:#2b3a4f;cursor:pointer;line-height:1.55}
   .prow:hover{background:#f6f9ff}
   .prow.sel{background:#eaf1ff;box-shadow:inset 3px 0 0 #2563eb}
@@ -42,7 +60,7 @@
   .prow .h .i{color:#93a1b5;font-weight:400}
   .prow .h b{color:#c0392b}
   .prow .s{color:#7d8ea6;font-variant-numeric:tabular-nums;margin-top:2px}
-  #foot{padding:8px 12px;border-top:1px solid #eef1f5;font-size:12px;color:#8b97a8;line-height:1.6}
+  #foot{padding:8px 12px;border-top:1px solid #eef1f5;font-size:11.5px;color:#8b97a8;line-height:1.7}
   #drop{position:absolute;inset:0;background:#f7f9fc;display:flex;align-items:center;justify-content:center;
     flex-direction:column;gap:14px;color:#7d8ea6;z-index:9}
   #drop .big{font-size:17px;color:#41546e;font-weight:600}
@@ -59,35 +77,44 @@
 </head>
 <body>
 <div id="top">
-  <span class="title">PLT 纸样测距</span>
+  <div class="bar">
+  <span class="title">PLT 测距</span>
   <select id="sel" title="已载入的文件"><option>（先导入 .plt 文件）</option></select>
   <button id="bAdd">＋ 添加</button>
   <span class="sep"></span>
-  <button id="mLine" class="on">量一段 (F2)</button>
-  <button id="mPoly">量曲线 (F3)</button>
-  <button id="mPan">拖动 (F4)</button>
-  <button id="bRot" class="on">转正</button>
-  <button id="bFit">满屏</button>
-  <button id="bGrid" class="on">10cm网格</button>
-  <button id="bSnap" class="on">吸附端点</button>
+  <button id="mLine" class="on">量一段 F2</button>
+  <button id="mPoly">量曲线 F3</button>
+  <button id="mPan">拖动 F4</button>
   <span class="sep"></span>
+  <button id="bRotL" title="逆时针旋转 90°">⟲ 90°</button>
+  <button id="bRotR" title="顺时针旋转 90°">⟳ 90°</button>
+  <button id="bRot180" title="旋转 180°">180°</button>
+  <button id="bRot0" title="恢复正向">归零</button>
+  <span class="sep"></span>
+  <button id="bAuto" class="acc" title="自动识别每块裁片并标注长×宽">一键测全图 F5</button>
+  <button id="bDims" class="on" title="显示/隐藏自动尺寸">显示尺寸</button>
+  <span class="sep"></span>
+  <button id="bFit">满屏</button>
+  <button id="bGrid" class="on">网格</button>
+  <button id="bSnap" class="on">吸附</button>
   <select id="unit" title="坐标单位">
-    <option value="0.025">1单位=0.025mm（标准1:1）</option>
-    <option value="0.01">1单位=0.01mm</option>
-    <option value="0.1">1单位=0.1mm</option>
-    <option value="1">1单位=1mm</option>
-    <option value="0.5">1单位=0.5mm（1:2缩图）</option>
+    <option value="0.025">0.025mm · 1:1</option>
+    <option value="0.01">0.01mm</option>
+    <option value="0.1">0.1mm</option>
+    <option value="1">1mm</option>
+    <option value="0.5">0.5mm · 1:2缩图</option>
   </select>
   <span class="sep"></span>
-  <button id="bStat">统计裁片</button>
   <button id="bPng">存图</button>
   <button id="bAll">全部转DXF</button>
+  </div>
   <span id="meta"></span>
 </div>
 <div id="main">
   <div id="stage">
     <canvas id="cv"></canvas>
     <div id="status">—</div>
+    <button id="tab" title="展开结果面板（H）">◀</button>
     <div id="drop">
       <div class="box">
         <div class="big">把 .plt 文件拖进来</div>
@@ -101,12 +128,13 @@
   </div>
   <div id="panel">
     <div class="tabs">
-      <button id="tabM" class="on">测量结果</button>
-      <button id="tabP">裁片尺寸</button>
+      <button id="tabM" class="tb on">测量结果</button>
+      <button id="tabP" class="tb">裁片尺寸</button>
+      <button id="bHide" title="隐藏侧栏（H）">⟩</button>
     </div>
     <div id="list"></div>
     <div id="plist" style="display:none"></div>
-    <div id="foot">滚轮缩放 · 右键拖动 · 双击结束曲线 · 双击结果改名</div>
+    <div id="foot">滚轮缩放 · Ctrl+滚轮旋转 · 右键拖动 · 双击改名 · H 收起侧栏</div>
   </div>
 </div>
 <div id="mask">松开鼠标，全部导入</div>
@@ -131,11 +159,15 @@ let files = [];
 let curFile = -1;
 
 let W = 0, H = 0, dpr = 1;
-let s = 1, tx = 0, ty = 0, rot = true;
+let s = 1, tx = 0, ty = 0;
+let ang = 0;                        // 旋转角（弧度，屏幕顺时针为正）
 let showGrid = true, snapOn = true, mode = 'line';
 let measures = [];
+let autos = [];                     // 当前文件的自动尺寸
+let showDims = true;
 let cur = null, hover = null, mouse = {x:0,y:0};
 let vgrid = new Map();
+let animId = 0;
 
 let pieces = [], selPiece = -1, pieceDone = false;
 
@@ -194,7 +226,7 @@ function addFile(name, text) {
   const polys = parsePLT(text);
   if (!polys.length) { toast('「' + name + '」里没解析出线条，可能不是 HPGL 文本格式'); return; }
   const bb = bboxOf(polys);
-  files.push({ name: name, polys: polys, bb: bb, measures: [], pieces: null });
+  files.push({ name: name, polys: polys, bb: bb, measures: [], pieces: null, autos: [] });
   refreshSelect();
   dropEl.style.display = 'none';
   if (curFile < 0) switchTo(files.length - 1);
@@ -217,6 +249,7 @@ function switchTo(i) {
   if (curFile >= 0) files[curFile].measures = measures;
   curFile = i;
   measures = files[i].measures || [];
+  autos = files[i].autos || [];
   pieces = files[i].pieces || [];
   pieceDone = !!(files[i].pieces && files[i].pieces.length);
   selPiece = -1;
@@ -224,7 +257,7 @@ function switchTo(i) {
   cur = null; hover = null;
   buildIndex();
   renderList(); renderPieces();
-  fit();
+  fit(); updateMeta();
 }
 
 // ---------------- 顶点吸附索引 ----------------
@@ -243,21 +276,37 @@ function buildIndex() {
   }
 }
 
-// ---------------- 视图 ----------------
+// ---------------- 视图（含任意角度旋转） ----------------
 function toS(x, y) {
-  let sx = x*s + tx, sy = -y*s + ty;
-  if (rot) { sx = W - sx; sy = H - sy; }
-  return [sx, sy];
+  const u = x*s, v = -y*s;
+  const c = Math.cos(ang), sn = Math.sin(ang);
+  return [u*c - v*sn + tx, u*sn + v*c + ty];
 }
 function toW(px, py) {
-  const sx = rot ? W - px : px, sy = rot ? H - py : py;
-  return [(sx - tx)/s, (ty - sy)/s];
+  const c = Math.cos(ang), sn = Math.sin(ang);
+  const dx = px - tx, dy = py - ty;
+  const u = dx*c + dy*sn, v = -dx*sn + dy*c;
+  return [u/s, -v/s];
+}
+function viewCenterWorld(){ return toW(W/2, H/2); }
+function applyCenter(cw){
+  const sc = toS(cw[0], cw[1]);
+  tx += W/2 - sc[0];
+  ty += H/2 - sc[1];
 }
 function fitBox(bx0, by0, bx1, by1) {
-  const bw = (bx1-bx0) || 1, bh = (by1-by0) || 1;
+  const c = Math.cos(ang), sn = Math.sin(ang);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const q of [[bx0,by0],[bx1,by0],[bx1,by1],[bx0,by1]]) {
+    const u = q[0], v = -q[1];
+    const rx = u*c - v*sn, ry = u*sn + v*c;
+    if (rx < x0) x0 = rx; if (rx > x1) x1 = rx;
+    if (ry < y0) y0 = ry; if (ry > y1) y1 = ry;
+  }
+  const bw = (x1-x0) || 1, bh = (y1-y0) || 1;
   s = Math.min(W/bw, H/bh) * 0.9;
-  tx = W/2 - ((bx0+bx1)/2)*s;
-  ty = H/2 + ((by0+by1)/2)*s;
+  tx = W/2 - s*(x0+x1)/2;
+  ty = H/2 - s*(y0+y1)/2;
   draw();
 }
 function fit() {
@@ -266,18 +315,49 @@ function fit() {
   fitBox(bb[0], bb[1], bb[2], bb[3]);
 }
 function resize() {
+  const cw = (W > 0 && H > 0) ? viewCenterWorld() : null;
   dpr = window.devicePixelRatio || 1;
   const r = stage.getBoundingClientRect();
   W = r.width; H = r.height;
   cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (cw) applyCenter(cw);
   draw();
+}
+
+function updateMeta(){
+  if (curFile < 0) { document.getElementById('meta').textContent = ''; return; }
+  const bb = files[curFile].bb;
+  let d = ang * 180 / Math.PI;
+  d = ((d % 360) + 360) % 360;
+  document.getElementById('meta').textContent =
+    '版面 ' + ((bb[2]-bb[0])*CMU()).toFixed(2) + ' × ' + ((bb[3]-bb[1])*CMU()).toFixed(2) + ' cm' +
+    ' ｜ 旋转 ' + Math.round(d) + '°';
 }
 
 // ---------------- 绘制 ----------------
 function fmt(v){ return v.toFixed(2); }
 function segLen(p,q){ return Math.hypot((q[0]-p[0])*CMU(), (q[1]-p[1])*CMU()); }
 function totalLen(pts){ let t=0; for(let i=1;i<pts.length;i++) t+=segLen(pts[i-1],pts[i]); return t; }
+
+function labelAngle(){
+  let a = ang % (Math.PI*2);
+  if (a > Math.PI) a -= Math.PI*2;
+  if (a < -Math.PI) a += Math.PI*2;
+  if (a > Math.PI/2) a -= Math.PI;
+  if (a < -Math.PI/2) a += Math.PI;
+  return a;
+}
+
+function visibleWorld(){
+  const cs = [toW(0,0), toW(W,0), toW(W,H), toW(0,H)];
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of cs) {
+    if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0];
+    if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1];
+  }
+  return {x0:x0, x1:x1, y0:y0, y1:y1};
+}
 
 function draw() {
   ctx.save();
@@ -310,6 +390,9 @@ function draw() {
     ctx.setLineDash([]);
   }
 
+  // 自动尺寸（在手工测量之下）
+  if (showDims) for (let i = 0; i < autos.length; i++) drawAuto(autos[i], i+1);
+
   for (let i = 0; i < measures.length; i++) drawMeasure(measures[i], i+1, false);
   if (cur && cur.pts.length) drawMeasure(cur, measures.length+1, true);
 
@@ -323,22 +406,36 @@ function draw() {
 
 function drawGrid() {
   const step = Math.round(10 / CMU());
-  const p1 = toW(0,0), p2 = toW(W,H);
-  const x0 = Math.floor(Math.min(p1[0],p2[0])/step)*step, x1 = Math.max(p1[0],p2[0]);
-  const y0 = Math.floor(Math.min(p1[1],p2[1])/step)*step, y1 = Math.max(p1[1],p2[1]);
-  if ((x1-x0)/step > 4000) return;
+  if (!isFinite(step) || step <= 0) return;
+  const v = visibleWorld();
+  if ((v.x1-v.x0)/step > 5000 || (v.y1-v.y0)/step > 5000) return;
   ctx.save();
   ctx.strokeStyle = '#e6ebf2'; ctx.lineWidth = 1;
   ctx.beginPath();
-  for (let x = x0; x <= x1; x += step) { const a = toS(x,0); ctx.moveTo(a[0],0); ctx.lineTo(a[0],H); }
-  for (let y = y0; y <= y1; y += step) { const a = toS(0,y); ctx.moveTo(0,a[1]); ctx.lineTo(W,a[1]); }
+  for (let x = Math.floor(v.x0/step)*step; x <= v.x1; x += step) {
+    const a = toS(x, v.y0), b = toS(x, v.y1);
+    ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+  }
+  for (let y = Math.floor(v.y0/step)*step; y <= v.y1; y += step) {
+    const a = toS(v.x0, y), b = toS(v.x1, y);
+    ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+  }
   ctx.stroke();
+
   ctx.fillStyle = '#a8b4c4'; ctx.font = '11px "Microsoft YaHei",sans-serif';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  for (let x = x0; x <= x1; x += step) {
-    const px = toS(x,0)[0];
-    if (px < -40 || px > W+40) continue;
-    ctx.fillText((x*CMU()).toFixed(0), px+2, 2);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const inside = function(p){ return p[0] > -30 && p[0] < W+30 && p[1] > -14 && p[1] < H+14; };
+  for (let x = Math.floor(v.x0/step)*step; x <= v.x1; x += step) {
+    let p = toS(x, v.y1);
+    if (!inside(p)) { const q = toS(x, v.y0); if (inside(q)) p = q; }
+    if (!inside(p)) continue;
+    ctx.fillText((x*CMU()).toFixed(0), p[0] + 3, p[1] + 7);
+  }
+  for (let y = Math.floor(v.y0/step)*step; y <= v.y1; y += step) {
+    let p = toS(v.x0, y);
+    if (!inside(p)) { const q = toS(v.x1, y); if (inside(q)) p = q; }
+    if (!inside(p)) continue;
+    ctx.fillText((y*CMU()).toFixed(0), p[0] + 3, p[1] - 7);
   }
   ctx.restore();
 }
@@ -347,6 +444,31 @@ function roundRect(x,y,w,h,r){
   ctx.beginPath();
   ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+// 随图旋转的标签（白底圆角 + 多色文字）
+function drawTag(ax, ay, parts, stroke) {
+  ctx.save();
+  ctx.font = '600 12px "Microsoft YaHei","PingFang SC",sans-serif';
+  let tw = 0;
+  for (const p of parts) tw += ctx.measureText(p.t).width;
+  const padX = 6, hh = 18, w = tw + padX*2;
+  ctx.translate(ax, ay);
+  ctx.rotate(labelAngle());
+  const bx = -w/2, by = -hh - 5;
+  roundRect(bx, by, w, hh, 4);
+  ctx.fillStyle = 'rgba(255,255,255,.95)';
+  ctx.strokeStyle = stroke || '#e74c3c';
+  ctx.lineWidth = 1;
+  ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  let x = bx + padX;
+  for (const p of parts) {
+    ctx.fillStyle = p.c || '#334';
+    ctx.fillText(p.t, x, by + hh/2 + 0.5);
+    x += ctx.measureText(p.t).width;
+  }
+  ctx.restore();
 }
 
 function drawMeasure(m, idx, live) {
@@ -372,22 +494,71 @@ function drawMeasure(m, idx, live) {
     const r = (i === 0 || i === pts.length-1) ? 3.2 : 2.2;
     ctx.beginPath(); ctx.arc(b[0], b[1], r, 0, Math.PI*2); ctx.fillStyle='#e74c3c'; ctx.fill();
   }
-  const val = totalLen(pts);
-  const mid = pts[Math.floor(pts.length/2)];
-  const b = toS(mid[0], mid[1]);
-  const txt = (m.name ? m.name + ' ' : '') + fmt(val);
-  ctx.font = '600 12px "Microsoft YaHei",sans-serif';
-  const w = ctx.measureText(txt).width + 10;
-  let lx = b[0]+8, ly = b[1]-22;
-  if (lx + w > W-4) lx = b[0]-w-8;
-  if (ly < 4) ly = b[1]+8;
-  ctx.fillStyle = 'rgba(255,255,255,.94)';
-  ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 1;
-  roundRect(lx,ly,w,18,4); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#c0392b';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(txt, lx+5, ly+9.5);
   ctx.restore();
+
+  const val = totalLen(pts);
+  const n = pts.length;
+  const mid = n % 2 === 1
+    ? pts[(n-1)/2]
+    : [ (pts[n/2-1][0]+pts[n/2][0])/2, (pts[n/2-1][1]+pts[n/2][1])/2 ];
+  const b = toS(mid[0], mid[1]);
+  const parts = [];
+  if (m.name) parts.push({t: m.name + ' ', c:'#243044'});
+  parts.push({t: fmt(val), c:'#c0392b'});
+  parts.push({t: ' cm', c:'#8b97a8'});
+  drawTag(b[0], b[1], parts, '#e74c3c');
+}
+
+// 自动尺寸：最小外接矩形的 长 × 宽
+function drawAuto(m, idx) {
+  const c = Math.cos(m.ra), sn = Math.sin(m.ra);
+  const ux = [c, sn], uy = [-sn, c];
+  const hL = m.L/2, hW = m.W/2;
+  const P = function(a, b){
+    return [m.cx + ux[0]*hL*a + uy[0]*hW*b, m.cy + ux[1]*hL*a + uy[1]*hW*b];
+  };
+  const c1 = P(1,1), c2 = P(1,-1), c3 = P(-1,-1), c4 = P(-1,1);
+
+  ctx.save();
+  ctx.beginPath();
+  let a = toS(c1[0], c1[1]); ctx.moveTo(a[0], a[1]);
+  for (const q of [c2, c3, c4, c1]) { a = toS(q[0], q[1]); ctx.lineTo(a[0], a[1]); }
+  ctx.setLineDash([4,4]);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(231,76,60,.38)';
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  const off = 11/s;
+  const dim = function(p, q, color){
+    const A = toS(p[0], p[1]), B = toS(q[0], q[1]);
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+    const dx = B[0]-A[0], dy = B[1]-A[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy/len*4, ny = dx/len*4;
+    ctx.beginPath();
+    ctx.moveTo(A[0]-nx, A[1]-ny); ctx.lineTo(A[0]+nx, A[1]+ny);
+    ctx.moveTo(B[0]-nx, B[1]-ny); ctx.lineTo(B[0]+nx, B[1]+ny);
+    ctx.stroke();
+    ctx.restore();
+  };
+  dim([m.cx - ux[0]*hL - uy[0]*(hW+off), m.cy - ux[1]*hL - uy[1]*(hW+off)],
+      [m.cx + ux[0]*hL - uy[0]*(hW+off), m.cy + ux[1]*hL - uy[1]*(hW+off)], '#c0392b');
+  dim([m.cx - ux[0]*(hL+off) - uy[0]*hW, m.cy - ux[1]*(hL+off) - uy[1]*hW],
+      [m.cx - ux[0]*(hL+off) + uy[0]*hW, m.cy - ux[1]*(hL+off) + uy[1]*hW], '#1d6fb8');
+
+  const t = toS(m.cx, m.cy);
+  const parts = [];
+  parts.push({t: '#' + idx + '  ', c:'#9aa6b8'});
+  if (m.name) parts.push({t: m.name + ' ', c:'#243044'});
+  parts.push({t: fmt(m.L*CMU()), c:'#c0392b'});
+  parts.push({t: ' × ', c:'#8b97a8'});
+  parts.push({t: fmt(m.W*CMU()), c:'#1d6fb8'});
+  parts.push({t: ' cm', c:'#8b97a8'});
+  drawTag(t[0], t[1], parts, '#c7d0dd');
 }
 
 // ---------------- 吸附 ----------------
@@ -409,6 +580,54 @@ function snap(p) {
       }
     }
   return best || p;
+}
+
+// ---------------- 几何：凸包 + 最小外接矩形 ----------------
+function hull(pts) {
+  const q = pts.slice().sort(function(a,b){ return a[0]-b[0] || a[1]-b[1]; });
+  if (q.length < 3) return q;
+  const cr = function(o,a,b){ return (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]); };
+  const lo = [], up = [];
+  for (const p of q) {
+    while (lo.length >= 2 && cr(lo[lo.length-2], lo[lo.length-1], p) <= 0) lo.pop();
+    lo.push(p);
+  }
+  for (let i = q.length-1; i >= 0; i--) {
+    const p = q[i];
+    while (up.length >= 2 && cr(up[up.length-2], up[up.length-1], p) <= 0) up.pop();
+    up.push(p);
+  }
+  lo.pop(); up.pop();
+  return lo.concat(up);
+}
+function minRect(h) {
+  if (h.length < 3) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of h) {
+      if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0];
+      if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1];
+    }
+    if (!isFinite(x0)) { x0 = y0 = 0; x1 = y1 = 1; }
+    return { w: x1-x0, h: y1-y0, a: 0, cx: (x0+x1)/2, cy: (y0+y1)/2 };
+  }
+  let best = null;
+  for (let i = 0; i < h.length; i++) {
+    const a = h[i], b = h[(i+1) % h.length];
+    const t = Math.atan2(b[1]-a[1], b[0]-a[0]);
+    const c = Math.cos(t), sn = Math.sin(t);
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (const p of h) {
+      const u = p[0]*c + p[1]*sn, v = -p[0]*sn + p[1]*c;
+      if (u < u0) u0 = u; if (u > u1) u1 = u;
+      if (v < v0) v0 = v; if (v > v1) v1 = v;
+    }
+    const w = u1-u0, hh = v1-v0, area = w*hh;
+    if (!best || area < best.area) {
+      const cu = (u0+u1)/2, cvv = (v0+v1)/2;
+      best = { w: w, h: hh, a: t, area: area, cx: cu*c - cvv*sn, cy: cu*sn + cvv*c };
+    }
+  }
+  return best;
 }
 
 // ---------------- 裁片统计（矢量链闭合，非像素估算）----------------
@@ -485,7 +704,11 @@ function buildPieces() {
     const perim = P * CMU();
     const w = (x1-x0)*CMU(), h = (y1-y0)*CMU();
     if (area < 10) continue;                // 丢掉文字笔画等小闭合
-    out.push({ pts: pts, bb: [x0,y0,x1,y1], w: w, h: h, area: area, perim: perim, name: '' });
+    const r = minRect(hull(pts));
+    out.push({
+      pts: pts, bb: [x0,y0,x1,y1], w: w, h: h, area: area, perim: perim, name: '',
+      ml: Math.max(r.w, r.h) * CMU(), mw: Math.min(r.w, r.h) * CMU()
+    });
   }
   // 排除整张外框；其余一律保留，只给"像说明条的长条"打个标记，绝不删除
   const bb = files[curFile].bb;
@@ -522,10 +745,49 @@ function runStat() {
   }, 60);
 }
 
+// ---------------- 一键测全图 ----------------
+function autoAll() {
+  if (curFile < 0) { toast('先导入一个 .plt 文件'); return; }
+  const run = function () {
+    if (!pieces.length) {
+      pieceDone = true;
+      files[curFile].pieces = pieces;
+      setTab('p'); renderPieces();
+      toast('没找到闭合的裁片轮廓，先用「统计裁片」看看');
+      return;
+    }
+    const arr = pieces.map(function (p) {
+      const r = minRect(hull(p.pts));
+      return { cx: r.cx, cy: r.cy, ra: r.a,
+        L: Math.max(r.w, r.h), W: Math.min(r.w, r.h), name: p.name || '' };
+    });
+    autos = arr;
+    files[curFile].autos = arr;
+    showDims = true;
+    document.getElementById('bDims').classList.add('on');
+    document.body.classList.remove('nopanel');
+    setTab('m');
+    renderList();
+    draw();
+    updateMeta();
+    toast('已自动标注 ' + arr.length + ' 片：长 × 宽（cm）');
+  };
+  if (!pieceDone) {
+    toast('正在识别裁片并标注…', 6000);
+    setTimeout(function () {
+      pieces = buildPieces();
+      pieceDone = true;
+      files[curFile].pieces = pieces;
+      renderPieces();
+      run();
+    }, 60);
+  } else run();
+}
+
 function renderPieces() {
   plistEl.innerHTML = '';
   if (!pieceDone) {
-    plistEl.innerHTML = '<div class="empty">点右上角「统计裁片」，<br>自动把每块裁片的轮廓接起来，算出<br>宽 × 高、面积、周长。</div>';
+    plistEl.innerHTML = '<div class="empty">点「一键测全图」，自动把每块裁片的轮廓接起来，<br>算出长 × 宽、面积、周长。</div>';
     return;
   }
   if (!pieces.length) {
@@ -536,8 +798,8 @@ function renderPieces() {
     const d = document.createElement('div');
     d.className = 'prow' + (i === selPiece ? ' sel' : '');
     d.innerHTML = '<div class="h"><span class="i">#' + (i+1) + '</span>' +
-      (p.name ? p.name + ' ' : '') + '<b>' + fmt(p.w) + ' × ' + fmt(p.h) + '</b> cm</div>' +
-      '<div class="s">面积 ' + p.area.toFixed(1) + ' cm²　周长 ' + p.perim.toFixed(1) + ' cm</div>';
+      (p.name ? p.name + ' ' : '') + '<b>' + fmt(p.ml) + ' × ' + fmt(p.mw) + '</b> cm</div>' +
+      '<div class="s">面积 ' + p.area.toFixed(1) + ' cm²　周长 ' + p.perim.toFixed(1) + ' cm　外框 ' + fmt(p.w) + '×' + fmt(p.h) + '</div>';
     d.onclick = function () {
       selPiece = (selPiece === i) ? -1 : i;
       renderPieces();
@@ -550,7 +812,7 @@ function renderPieces() {
     d.ondblclick = function (e) {
       e.stopPropagation();
       const nm = prompt('给这块裁片起个名（左前片 / 腰头 / 袋布…）', p.name || '');
-      if (nm !== null) { p.name = nm.trim(); renderPieces(); }
+      if (nm !== null) { p.name = nm.trim(); renderPieces(); draw(); }
     };
     plistEl.appendChild(d);
   });
@@ -564,10 +826,18 @@ cv.addEventListener('wheel', function (e) {
   e.preventDefault();
   const r = cv.getBoundingClientRect();
   const mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (e.ctrlKey) {
+    const w = toW(mx, my);
+    ang += (e.deltaY > 0 ? 1 : -1) * Math.PI/36;
+    const sc = toS(w[0], w[1]);
+    tx += mx - sc[0]; ty += my - sc[1];
+    updateMeta(); draw();
+    return;
+  }
   const w = toW(mx, my);
   s = Math.max(0.0005, Math.min(60, s * Math.exp(-e.deltaY * 0.0016)));
-  tx = (rot ? W - mx : mx) - w[0]*s;
-  ty = (rot ? H - my : my) + w[1]*s;
+  const sc = toS(w[0], w[1]);
+  tx += mx - sc[0]; ty += my - sc[1];
   draw(); updateStatus(mx, my);
 }, { passive: false });
 
@@ -589,7 +859,7 @@ window.addEventListener('mousemove', function (e) {
   if (dragging) {
     const dx = mx - lastX, dy = my - lastY;
     if (Math.abs(dx)+Math.abs(dy) > 2) moved = true;
-    if (rot) { tx -= dx; ty -= dy; } else { tx += dx; ty += dy; }
+    tx += dx; ty += dy;
     lastX = mx; lastY = my;
     draw();
   } else {
@@ -652,12 +922,47 @@ function updateStatus(mx, my) {
 // ---------------- 列表 ----------------
 function renderList() {
   listEl.innerHTML = '';
-  if (!measures.length) {
-    const d = document.createElement('div');
-    d.className = 'empty';
-    d.innerHTML = '点两个点出长度；量弧线切到「量曲线」多点几下，双击结束。<br>结果可以改名，换文件不会丢。';
-    listEl.appendChild(d); return;
+  if (autos.length) {
+    const head = document.createElement('div');
+    head.className = 'sect';
+    head.innerHTML = '<span>自动尺寸 · ' + autos.length + ' 片（长 × 宽）</span><span>' + (showDims ? '已显示' : '已隐藏') + '</span>';
+    listEl.appendChild(head);
+    autos.forEach(function (m, i) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = '<span class="n">' + (i+1) + '</span><span class="v">' +
+        (m.name ? '<b style="color:#243044">' + m.name + '</b> ' : '') +
+        '<b>' + fmt(m.L*CMU()) + '</b><span style="color:#9aa6b8"> 长 × </span>' +
+        '<b class="blue">' + fmt(m.W*CMU()) + '</b><span style="color:#9aa6b8"> 宽 cm</span></span>' +
+        '<button class="x" title="删除">×</button>';
+      row.querySelector('.x').onclick = function () {
+        autos.splice(i,1);
+        files[curFile].autos = autos;
+        renderList(); draw();
+      };
+      row.ondblclick = function () {
+        const n = prompt('给这条尺寸起个名（裤长 / 腰围 / 脚口…）', m.name || '');
+        if (n !== null) { m.name = n.trim(); renderList(); draw(); }
+      };
+      listEl.appendChild(row);
+    });
   }
+
+  if (!measures.length) {
+    if (!autos.length) {
+      const d = document.createElement('div');
+      d.className = 'empty';
+      d.innerHTML = '点「一键测全图」自动标注每块裁片的长×宽，<br>或点两个点手工量一段；量弧线切到「量曲线」多点几下，双击结束。<br>滚轮缩放，Ctrl+滚轮旋转，右键拖动平移。';
+      listEl.appendChild(d);
+    }
+    return;
+  }
+
+  const head2 = document.createElement('div');
+  head2.className = 'sect';
+  head2.innerHTML = '<span>手工测量 · ' + measures.length + ' 条</span><span>cm</span>';
+  listEl.appendChild(head2);
+
   measures.forEach(function (m, i) {
     const row = document.createElement('div');
     row.className = 'row';
@@ -683,16 +988,16 @@ function setTab(t) {
     foot.innerHTML = '<button id="bCsv" style="width:100%;height:30px;">导出尺寸表（CSV，Excel 可直接打开）</button>';
     document.getElementById('bCsv').onclick = exportCSV;
   } else {
-    foot.textContent = '滚轮缩放 · 右键拖动 · 双击结束曲线 · 双击结果改名';
+    foot.textContent = '滚轮缩放 · Ctrl+滚轮旋转 · 右键拖动 · 双击改名 · H 收起侧栏';
   }
 }
 
 function exportCSV() {
-  if (!pieces.length) { toast('先点「统计裁片」'); return; }
+  if (!pieces.length) { toast('先点「一键测全图」或「统计裁片」'); return; }
   const q = function (v) { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  const rows = ['编号,名称,宽(cm),高(cm),面积(cm2),周长(cm),左下X,左下Y'];
+  const rows = ['编号,名称,长(cm),宽(cm),面积(cm2),周长(cm),左下X,左下Y'];
   pieces.forEach(function (p, i) {
-    rows.push([i+1, q(p.name || ''), p.w.toFixed(2), p.h.toFixed(2), p.area.toFixed(1),
+    rows.push([i+1, q(p.name || ''), p.ml.toFixed(2), p.mw.toFixed(2), p.area.toFixed(1),
                p.perim.toFixed(1), (p.bb[0]*CMU()).toFixed(2), (p.bb[1]*CMU()).toFixed(2)].join(','));
   });
   dl(safeName(files[curFile].name) + '_裁片尺寸.csv', '\ufeff' + rows.join('\r\n'), 'text/csv;charset=utf-8');
@@ -794,8 +1099,7 @@ function onDragLeave(e) { e.preventDefault(); if (--dragDepth <= 0) { dragDepth 
 function onDrop(e) {
   e.preventDefault(); e.stopPropagation();
   dragDepth = 0; maskEl.style.display = 'none';
-  const dt = e.dataTransfer;
-  handleDrop(dt);
+  handleDrop(e.dataTransfer);
 }
 [document, window].forEach(function (t) {
   t.addEventListener('dragenter', onDragEnter, true);
@@ -816,13 +1120,45 @@ function setMode(m) {
 document.getElementById('mLine').onclick = function(){ setMode('line'); };
 document.getElementById('mPoly').onclick = function(){ setMode('poly'); };
 document.getElementById('mPan').onclick = function(){ setMode('pan'); };
-document.getElementById('bRot').onclick = function(e){ rot = !rot; e.target.classList.toggle('on', rot); draw(); };
+
+function rotateTo(target) {
+  if (curFile < 0) { ang = target; draw(); updateMeta(); return; }
+  const from = ang, d = target - from;
+  const cw = viewCenterWorld();
+  const t0 = performance.now(), dur = 260;
+  if (animId) cancelAnimationFrame(animId);
+  (function step(){
+    const k = Math.min(1, (performance.now() - t0) / dur);
+    const e = k < 0.5 ? 2*k*k : 1 - Math.pow(-2*k+2, 2)/2;
+    ang = from + d*e;
+    applyCenter(cw);
+    draw();
+    if (k < 1) animId = requestAnimationFrame(step);
+    else { ang = target; animId = 0; updateMeta(); }
+  })();
+}
+document.getElementById('bRotL').onclick = function(){ rotateTo(ang - Math.PI/2); };
+document.getElementById('bRotR').onclick = function(){ rotateTo(ang + Math.PI/2); };
+document.getElementById('bRot180').onclick = function(){ rotateTo(ang + Math.PI); };
+document.getElementById('bRot0').onclick = function(){
+  let a = ang % (Math.PI*2);
+  if (a > Math.PI) a -= Math.PI*2;
+  if (a < -Math.PI) a += Math.PI*2;
+  rotateTo(ang - a);
+};
 document.getElementById('bFit').onclick = function(){ fit(); };
-document.getElementById('bGrid').onclick = function(e){ showGrid = !showGrid; e.target.classList.toggle('on', showGrid); draw(); };
-document.getElementById('bSnap').onclick = function(e){ snapOn = !snapOn; e.target.classList.toggle('on', snapOn); };
+document.getElementById('bGrid').onclick = function(e){ showGrid = !showGrid; e.currentTarget.classList.toggle('on', showGrid); draw(); };
+document.getElementById('bSnap').onclick = function(e){ snapOn = !snapOn; e.currentTarget.classList.toggle('on', snapOn); };
+document.getElementById('bDims').onclick = function(e){
+  showDims = !showDims;
+  e.currentTarget.classList.toggle('on', showDims);
+  renderList(); draw();
+};
 document.getElementById('tabM').onclick = function(){ setTab('m'); };
 document.getElementById('tabP').onclick = function(){ setTab('p'); };
-document.getElementById('bStat').onclick = runStat;
+document.getElementById('bAuto').onclick = autoAll;
+document.getElementById('bHide').onclick = function(){ document.body.classList.add('nopanel'); };
+document.getElementById('tab').onclick = function(){ document.body.classList.remove('nopanel'); };
 document.getElementById('bAdd').onclick = function(){ document.getElementById('fileIn').click(); };
 document.getElementById('pickFile').onclick = function(){ document.getElementById('fileIn').click(); };
 document.getElementById('pickDir').onclick = function(){ document.getElementById('dirIn').click(); };
@@ -842,9 +1178,9 @@ document.getElementById('dirIn').onchange = function(e){ takeFiles(e.target.file
 selEl.onchange = function(){ switchTo(parseInt(selEl.value, 10)); };
 document.getElementById('unit').onchange = function(e){
   mmPerUnit = parseFloat(e.target.value);
-  files[curFile] && (files[curFile].pieces = null);
-  pieces = []; pieceDone = false; selPiece = -1;
-  refreshSelect(); renderList(); renderPieces(); fit();
+  files.forEach(function(f){ f.pieces = null; f.autos = []; });
+  pieces = []; pieceDone = false; selPiece = -1; autos = [];
+  refreshSelect(); renderList(); renderPieces(); fit(); updateMeta();
 };
 document.getElementById('bPng').onclick = function(){
   if (curFile < 0) return;
@@ -859,14 +1195,23 @@ document.getElementById('bAll').onclick = function(){
 };
 
 window.addEventListener('keydown', function (e) {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea') return;
   if (e.key === 'F2') { setMode('line'); e.preventDefault(); }
   else if (e.key === 'F3') { setMode('poly'); e.preventDefault(); }
   else if (e.key === 'F4') { setMode('pan'); e.preventDefault(); }
+  else if (e.key === 'F5') { autoAll(); e.preventDefault(); }
   else if (e.key === 'Escape') { cur = null; draw(); }
   else if (e.key === 'Delete') {
     if (cur) { cur.pts.pop(); if (!cur.pts.length) cur = null; draw(); }
     else if (measures.length) { measures.pop(); renderList(); draw(); }
     e.preventDefault();
+  }
+  else if (!e.ctrlKey && !e.metaKey && (e.key === 'h' || e.key === 'H')) {
+    document.body.classList.toggle('nopanel');
+  }
+  else if (!e.ctrlKey && !e.metaKey && (e.key === 'r' || e.key === 'R')) {
+    rotateTo(ang + Math.PI/2);
   }
   else if (e.code === 'Space') { spaceDown = true; e.preventDefault(); }
 });
@@ -874,14 +1219,13 @@ window.addEventListener('keyup', function (e){ if (e.code === 'Space') spaceDown
 
 new ResizeObserver(function(){ resize(); }).observe(stage);
 renderList(); renderPieces();
-resize(); fit();
+resize(); fit(); updateMeta();
 
 // 便于测试：?url=文件地址
 if (location.search.indexOf('url=') >= 0) {
   const u = decodeURIComponent(location.search.split('url=')[1].split('&')[0]);
   fetch(u).then(function(r){ return r.text(); }).then(function(t){
     addFile(u.split('/').pop(), t);
-    if (curFile < 0 && files.length) switchTo(0);
   }).catch(function(){});
 }
 </script>
